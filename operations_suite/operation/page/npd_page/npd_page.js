@@ -12,10 +12,10 @@ frappe.pages['npd-page'].on_page_load = function (wrapper) {
     const root = $(page.body);
 
     const STAGES = [
-        { key: 'bom', label: 'BOM Creation', short: 'BOM', field: 'custom_bom_creation_check', days: 'bom_creation' },
-        { key: 'po', label: 'PO Placement', short: 'PO', field: 'custom_po_placement_check', days: 'po_placement' },
-        { key: 'material', label: 'Material Ready by Vendors', short: 'Material', field: 'custom_material_ready_by_vendors_check', days: 'material_ready_by_vendors' },
-        { key: 'production', label: 'Production', short: 'Production', field: 'custom_production_check', days: 'production' }
+        { key: 'bom', label: 'BOM Creation', short: 'BOM', field: 'custom_bom_creation_check', days: 'bom_creation', color: '#6366f1', grad: 'linear-gradient(90deg, #818cf8, #4f46e5)' },
+        { key: 'po', label: 'PO Placement', short: 'PO', field: 'custom_po_placement_check', days: 'po_placement', color: '#0ea5e9', grad: 'linear-gradient(90deg, #38bdf8, #0284c7)' },
+        { key: 'material', label: 'Material Ready by Vendors', short: 'Material', field: 'custom_material_ready_by_vendors_check', days: 'material_ready_by_vendors', color: '#8b5cf6', grad: 'linear-gradient(90deg, #a78bfa, #7c3aed)' },
+        { key: 'production', label: 'Production', short: 'Production', field: 'custom_production_check', days: 'production', color: '#10b981', grad: 'linear-gradient(90deg, #34d399, #059669)' }
     ];
 
     const ITEM_FIELDS = [
@@ -226,44 +226,165 @@ frappe.pages['npd-page'].on_page_load = function (wrapper) {
 
     function css() {
         return `<style>
+        /* Ambient 4K Canvas Override */
+        .page-container, .page-body, .layout-main-section {
+            background-color: #f4f6fa !important;
+        }
+
         .npd {
+            --bg-canvas: #f4f6fa;
             --bg-surface: #ffffff;
             --bg-subtle: #f8fafc;
-            --border-color: #e2e8f0;
-            --border-hover: #cbd5e1;
-            --text-primary: #0f172a;
+            --border-subtle: rgba(15, 23, 42, 0.06);
+            --border-med: rgba(15, 23, 42, 0.11);
+            --text-primary: #0a0f1d;
             --text-secondary: #475569;
-            --text-muted: #94a3b8;
-            --accent: #1e293b;
-            font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+            --text-muted: #8b98a9;
+            --spring: cubic-bezier(0.16, 1, 0.3, 1);
+            --shadow-card: 0 1px 2px rgba(10, 15, 29, 0.03), 0 6px 20px -4px rgba(10, 15, 29, 0.04);
+            --shadow-lift: 0 14px 32px -6px rgba(10, 15, 29, 0.09), 0 4px 12px -2px rgba(10, 15, 29, 0.04);
+            font-family: -apple-system, BlinkMacSystemFont, "Inter", "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            text-rendering: optimizeLegibility;
+            font-feature-settings: "cv02", "cv03", "cv04", "cv11";
             color: var(--text-primary);
-            padding-top: 6px;
+            padding: 10px 4px 32px;
+            position: relative;
         }
         .npd * { box-sizing: border-box; }
+        .npd-num { font-variant-numeric: tabular-nums; }
 
+        /* Floating Chart Hover Tooltip */
+        .npd-tooltip {
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+            background: rgba(10, 15, 29, 0.94);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            color: #ffffff;
+            padding: 10px 14px;
+            border-radius: 10px;
+            font-size: 12px;
+            line-height: 1.45;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+            opacity: 0;
+            transform: translate3d(0, 6px, 0) scale(0.97);
+            transition: opacity 0.14s ease, transform 0.18s var(--spring);
+            white-space: nowrap;
+        }
+        .npd-tooltip.show {
+            opacity: 1;
+            transform: translate3d(0, 0, 0) scale(1);
+        }
+        .npd-tt-title { font-weight: 700; font-size: 12px; color: #f8fafc; margin-bottom: 3px; }
+        .npd-tt-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; color: #cbd5e1; font-size: 11.5px; }
+        .npd-tt-val { font-weight: 700; color: #ffffff; }
+
+        /* Executive Command Banner */
+        .npd-hero {
+            background: linear-gradient(135deg, #0b1120 0%, #162038 55%, #1e1b4b 100%);
+            border-radius: 16px;
+            padding: 20px 24px;
+            margin-bottom: 18px;
+            color: #ffffff;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            box-shadow: 0 12px 30px -8px rgba(11, 17, 32, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+        .npd-hero::before {
+            content: '';
+            position: absolute;
+            top: -60%; right: -10%;
+            width: 340px; height: 340px;
+            background: radial-gradient(circle, rgba(99, 102, 241, 0.25) 0%, transparent 70%);
+            pointer-events: none;
+        }
+        .npd-hero-left { display: flex; flex-direction: column; gap: 4px; z-index: 1; }
+        .npd-live-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            padding: 3px 10px;
+            border-radius: 99px;
+            font-size: 10.5px;
+            font-weight: 650;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            color: #a5b4fc;
+            width: fit-content;
+            margin-bottom: 4px;
+        }
+        .npd-live-dot {
+            width: 6px; height: 6px; border-radius: 50%;
+            background: #34d399;
+            box-shadow: 0 0 8px #34d399;
+            animation: npdPulseDot 2s infinite;
+        }
+        @keyframes npdPulseDot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.45; transform: scale(0.85); }
+        }
+        .npd-hero-title { font-size: 18px; font-weight: 750; letter-spacing: -0.02em; color: #ffffff; }
+        .npd-hero-sub { font-size: 12.5px; color: #94a3b8; }
+        .npd-hero-metrics {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+            z-index: 1;
+        }
+        .npd-hero-stat {
+            text-align: right;
+            padding-left: 24px;
+            border-left: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .npd-hero-stat:first-child { border-left: none; padding-left: 0; }
+        .npd-hero-stat-lbl { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.05em; color: #94a3b8; font-weight: 600; }
+        .npd-hero-stat-val { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; color: #ffffff; margin-top: 2px; }
+
+        /* 120FPS GPU KPI Strip */
         .npd-kpis {
             display: grid;
             grid-template-columns: repeat(6, minmax(0, 1fr));
-            gap: 12px;
-            margin-bottom: 16px;
+            gap: 14px;
+            margin-bottom: 18px;
         }
         .npd-kpi {
             background: var(--bg-surface);
-            border: 1px solid var(--border-color);
-            border-radius: 10px;
-            padding: 14px 16px;
-            transition: all 0.18s ease;
+            border: 1px solid var(--border-subtle);
+            border-radius: 14px;
+            padding: 16px 18px;
+            box-shadow: var(--shadow-card);
             cursor: pointer;
             position: relative;
+            overflow: hidden;
+            will-change: transform, box-shadow;
+            transition: transform 0.3s var(--spring), box-shadow 0.3s var(--spring), border-color 0.2s ease;
+        }
+        .npd-kpi::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; height: 3px;
+            background: var(--kpi-color);
+            opacity: 0.85;
+            transition: height 0.25s var(--spring);
         }
         .npd-kpi:hover {
-            border-color: #94a3b8;
-            transform: translateY(-1px);
-            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+            transform: translate3d(0, -4px, 0);
+            box-shadow: var(--shadow-lift);
+            border-color: var(--border-med);
         }
         .npd-kpi.active-filter {
-            border-color: #2563eb;
-            background: #eff6ff;
+            border-color: var(--kpi-color);
+            background: linear-gradient(180deg, rgba(37, 99, 235, 0.04) 0%, #ffffff 100%);
+            box-shadow: 0 0 0 2px var(--kpi-color), var(--shadow-lift);
         }
         .npd-kpi-top {
             display: flex;
@@ -273,81 +394,131 @@ frappe.pages['npd-page'].on_page_load = function (wrapper) {
         .npd-kpi label {
             color: var(--text-secondary);
             font-size: 11px;
-            font-weight: 600;
-            letter-spacing: 0.02em;
+            font-weight: 700;
+            letter-spacing: 0.04em;
             margin: 0;
             cursor: pointer;
         }
-        .npd-kpi-dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
+        .npd-kpi-icon {
+            width: 24px; height: 24px;
+            border-radius: 7px;
+            display: flex; align-items: center; justify-content: center;
+            background: var(--kpi-bg);
+            color: var(--kpi-color);
+            font-size: 12px; font-weight: 700;
         }
         .npd-kpi strong {
             display: block;
-            font-size: 26px;
-            font-weight: 700;
-            letter-spacing: -0.02em;
+            font-size: 28px;
+            font-weight: 800;
+            letter-spacing: -0.03em;
             color: var(--text-primary);
-            margin: 6px 0 2px;
-            line-height: 1.1;
+            margin: 8px 0 3px;
+            line-height: 1.05;
         }
         .npd-kpi small {
-            font-size: 11px;
+            font-size: 11.5px;
             color: var(--text-muted);
             display: block;
         }
 
+        /* Bento Analytics Grid */
         .npd-panel {
             background: var(--bg-surface);
-            border: 1px solid var(--border-color);
-            border-radius: 10px;
-            padding: 18px 20px;
-            margin-bottom: 16px;
+            border: 1px solid var(--border-subtle);
+            border-radius: 16px;
+            padding: 20px 22px;
+            margin-bottom: 18px;
+            box-shadow: var(--shadow-card);
         }
-        .npd-charts {
+        .npd-bento {
             display: grid;
-            grid-template-columns: 1fr 1.35fr;
+            grid-template-columns: 1.05fr 1fr 1.25fr;
             gap: 16px;
-            margin-bottom: 16px;
+            margin-bottom: 18px;
         }
-        .npd-charts .npd-panel { margin-bottom: 0; }
+        .npd-bento .npd-panel {
+            margin-bottom: 0;
+            display: flex;
+            flex-direction: column;
+        }
         .npd-panel-head {
             display: flex;
             justify-content: space-between;
             align-items: baseline;
-            margin-bottom: 14px;
+            margin-bottom: 16px;
             gap: 12px;
         }
         .npd-panel-title {
-            font-size: 14px;
-            font-weight: 650;
+            font-size: 14.5px;
+            font-weight: 750;
             color: var(--text-primary);
-            letter-spacing: -0.01em;
+            letter-spacing: -0.015em;
         }
         .npd-panel-sub {
             font-size: 12px;
             color: var(--text-muted);
         }
 
-        .npd-health-bar {
+        /* Chart 1: Interactive SVG Donut Ring */
+        .npd-donut-wrap {
             display: flex;
-            height: 12px;
-            border-radius: 99px;
-            overflow: hidden;
-            background: #f1f5f9;
-            gap: 2px;
-            margin: 18px 0 20px;
+            align-items: center;
+            gap: 20px;
+            flex: 1;
         }
-        .npd-health-seg {
-            height: 100%;
-            transition: width 0.4s ease;
-            min-width: 4px;
+        .npd-donut-box {
+            position: relative;
+            width: 156px;
+            height: 156px;
+            min-width: 156px;
         }
-        .npd-legend-grid {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 10px 16px;
+        .npd-donut-svg {
+            width: 156px;
+            height: 156px;
+            transform: rotate(-90deg);
+            overflow: visible;
+        }
+        .npd-donut-seg {
+            fill: none;
+            stroke-width: 15;
+            stroke-linecap: round;
+            cursor: pointer;
+            transition: stroke-width 0.25s var(--spring), opacity 0.2s ease, filter 0.2s ease;
+        }
+        .npd-donut-seg:hover {
+            stroke-width: 18;
+            filter: drop-shadow(0 4px 8px rgba(15, 23, 42, 0.18));
+        }
+        .npd-donut-center {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+        }
+        .npd-donut-center strong {
+            font-size: 25px;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            line-height: 1.05;
+            color: var(--text-primary);
+        }
+        .npd-donut-center span {
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+            margin-top: 3px;
+        }
+        .npd-donut-legend {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
         }
         .npd-legend-item {
             display: flex;
@@ -355,101 +526,169 @@ frappe.pages['npd-page'].on_page_load = function (wrapper) {
             justify-content: space-between;
             font-size: 12px;
             padding: 6px 10px;
-            border-radius: 6px;
-            background: var(--bg-subtle);
+            border-radius: 8px;
+            background: #f8fafc;
+            border: 1px solid transparent;
             cursor: pointer;
-            transition: background 0.15s;
+            transition: transform 0.2s var(--spring), background 0.15s ease, border-color 0.15s ease;
         }
-        .npd-legend-item:hover { background: #f1f5f9; }
+        .npd-legend-item:hover {
+            background: #f1f5f9;
+            border-color: var(--border-med);
+            transform: translate3d(3px, 0, 0);
+        }
         .npd-legend-left {
             display: flex;
             align-items: center;
             gap: 8px;
             color: var(--text-secondary);
-            font-weight: 500;
+            font-weight: 600;
         }
-        .npd-legend-val {
-            font-weight: 700;
-            color: var(--text-primary);
-        }
-        .npd-legend-pct {
-            color: var(--text-muted);
-            font-weight: 400;
-            font-size: 11px;
-            margin-left: 4px;
-        }
+        .npd-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+        .npd-legend-val { font-weight: 750; color: var(--text-primary); }
+        .npd-legend-pct { color: var(--text-muted); font-size: 11px; margin-left: 4px; }
 
+        /* Chart 2: Stage Velocity Bars */
         .npd-stage-bars {
             display: flex;
             flex-direction: column;
-            gap: 13px;
-            margin-top: 6px;
+            justify-content: center;
+            gap: 15px;
+            flex: 1;
         }
-        .npd-sbar-row { display: flex; flex-direction: column; gap: 5px; }
+        .npd-sbar-row { display: flex; flex-direction: column; gap: 6px; }
         .npd-sbar-meta {
             display: flex;
             justify-content: space-between;
+            align-items: center;
             font-size: 12px;
         }
-        .npd-sbar-label { font-weight: 600; color: var(--text-primary); }
-        .npd-sbar-nums { color: var(--text-secondary); font-size: 11px; }
+        .npd-sbar-label {
+            font-weight: 650;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .npd-sbar-nums { color: var(--text-secondary); font-size: 11.5px; }
         .npd-sbar-track {
-            height: 9px;
-            background: #fee2e2;
+            height: 10px;
+            background: #f1f5f9;
             border-radius: 99px;
             overflow: hidden;
-            display: flex;
         }
         .npd-sbar-fill {
             height: 100%;
-            background: #10b981;
             border-radius: 99px;
-            transition: width 0.4s ease;
+            transition: width 0.65s var(--spring);
         }
 
+        /* Chart 3: Smooth Area Spline + Interactive Columns */
+        .npd-pulse-wrap {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .npd-pulse-svg {
+            width: 100%;
+            height: 176px;
+            overflow: visible;
+        }
+        .npd-pulse-col { cursor: pointer; }
+        .npd-pulse-col:hover .npd-bar-rect { opacity: 0.95; }
+        .npd-pulse-foot {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 11px;
+            color: var(--text-muted);
+            padding-top: 8px;
+            border-top: 1px dashed #e2e8f0;
+        }
+        .npd-pulse-keys { display: flex; gap: 14px; }
+        .npd-pulse-key { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--text-secondary); }
+
+        /* Brand Leaderboard Strip */
+        .npd-brand-strip {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 12px;
+        }
+        .npd-brand-card {
+            background: #f8fafc;
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            padding: 12px 14px;
+            cursor: pointer;
+            transition: transform 0.25s var(--spring), background 0.18s ease, border-color 0.18s ease, box-shadow 0.25s var(--spring);
+        }
+        .npd-brand-card:hover {
+            background: #ffffff;
+            border-color: #6366f1;
+            transform: translate3d(0, -2px, 0);
+            box-shadow: 0 8px 20px -6px rgba(99, 102, 241, 0.16);
+        }
+        .npd-brand-card.active {
+            background: #eef2ff;
+            border-color: #6366f1;
+        }
+        .npd-bcard-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+        .npd-bcard-name { font-size: 13px; font-weight: 700; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .npd-bcard-pct { font-size: 12px; font-weight: 750; color: #4f46e5; }
+        .npd-bcard-bar { height: 5px; background: #e2e8f0; border-radius: 99px; overflow: hidden; margin-bottom: 6px; }
+        .npd-bcard-fill { height: 100%; background: linear-gradient(90deg, #6366f1, #10b981); border-radius: 99px; }
+        .npd-bcard-sub { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); }
+
+        /* Filter Bar */
         .npd-filters {
             display: grid;
             grid-template-columns: 2.2fr repeat(4, 1fr) auto;
             gap: 12px;
             align-items: end;
-            padding: 14px 18px;
+            padding: 16px 20px;
         }
         .npd-filter label {
             display: block;
             font-size: 11px;
-            font-weight: 600;
+            font-weight: 700;
+            letter-spacing: 0.03em;
             color: var(--text-secondary);
-            margin-bottom: 5px;
+            margin-bottom: 6px;
         }
         .npd-filter input, .npd-filter select {
             width: 100%;
-            height: 34px;
-            border: 1px solid var(--border-color);
-            border-radius: 7px;
-            padding: 0 10px;
+            height: 36px;
+            border: 1px solid var(--border-med);
+            border-radius: 9px;
+            padding: 0 12px;
             font-size: 12.5px;
-            background: #fff;
+            background: #f8fafc;
             color: var(--text-primary);
-            transition: border-color 0.15s, box-shadow 0.15s;
+            transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
         }
+        .npd-filter input:hover, .npd-filter select:hover { background: #ffffff; }
         .npd-filter input:focus, .npd-filter select:focus {
             outline: none;
-            border-color: #3b82f6;
-            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+            background: #ffffff;
+            border-color: #4f46e5;
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
         }
         .npd-clear-btn {
-            height: 34px;
-            padding: 0 12px;
-            border: 1px solid var(--border-color);
-            background: var(--bg-subtle);
+            height: 36px;
+            padding: 0 15px;
+            border: 1px solid var(--border-med);
+            background: #ffffff;
             color: var(--text-secondary);
-            border-radius: 7px;
+            border-radius: 9px;
             font-size: 12px;
-            font-weight: 500;
+            font-weight: 650;
             cursor: pointer;
+            transition: all 0.2s var(--spring);
         }
-        .npd-clear-btn:hover { background: #e2e8f0; color: var(--text-primary); }
+        .npd-clear-btn:hover { background: #f1f5f9; color: var(--text-primary); }
 
+        /* High-DPI Tables */
         .npd-table-wrap { overflow-x: auto; }
         .npd-table {
             width: 100%;
@@ -457,38 +696,38 @@ frappe.pages['npd-page'].on_page_load = function (wrapper) {
             min-width: 1060px;
         }
         .npd-table th {
-            background: var(--bg-subtle);
+            background: #f8fafc;
             color: var(--text-secondary);
             font-size: 11px;
-            font-weight: 600;
+            font-weight: 700;
             text-transform: uppercase;
-            letter-spacing: 0.03em;
-            padding: 10px 12px;
+            letter-spacing: 0.04em;
+            padding: 11px 14px;
             text-align: left;
             white-space: nowrap;
-            border-top: 1px solid var(--border-color);
-            border-bottom: 1px solid var(--border-color);
+            border-top: 1px solid var(--border-subtle);
+            border-bottom: 1px solid var(--border-subtle);
         }
         .npd-table td {
             border-bottom: 1px solid #f1f5f9;
-            padding: 12px;
+            padding: 13px 14px;
             font-size: 12.5px;
             vertical-align: middle;
         }
-        .npd-table tbody tr { transition: background 0.12s; }
+        .npd-table tbody tr { transition: background-color 0.12s ease; }
         .npd-table tbody tr:hover td { background: #f8fafc; }
-        .npd-name { font-weight: 650; color: var(--text-primary); font-size: 13px; }
+        .npd-name { font-weight: 700; color: var(--text-primary); font-size: 13px; letter-spacing: -0.01em; }
         .npd-muted { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
 
         .npd-badge {
             display: inline-flex;
             align-items: center;
             gap: 5px;
-            border-radius: 6px;
-            padding: 3px 8px;
+            border-radius: 99px;
+            padding: 3px 10px;
             font-size: 10.5px;
-            font-weight: 650;
-            letter-spacing: 0.02em;
+            font-weight: 700;
+            letter-spacing: 0.03em;
             white-space: nowrap;
         }
         .npd-badge.good { background: #ecfdf5; color: #059669; border: 1px solid #a7f3d0; }
@@ -501,21 +740,26 @@ frappe.pages['npd-page'].on_page_load = function (wrapper) {
         .npd-progress-wrap { display: flex; align-items: center; gap: 8px; }
         .npd-progress {
             height: 6px;
-            width: 64px;
+            width: 68px;
             background: #e2e8f0;
             border-radius: 99px;
             overflow: hidden;
         }
-        .npd-progress span { display: block; height: 100%; background: #10b981; border-radius: 99px; }
+        .npd-progress span {
+            display: block;
+            height: 100%;
+            background: linear-gradient(90deg, #10b981, #059669);
+            border-radius: 99px;
+        }
 
         .npd-stage-pill {
             display: inline-flex;
             align-items: center;
             gap: 4px;
-            padding: 3px 7px;
-            border-radius: 5px;
+            padding: 3px 8px;
+            border-radius: 6px;
             font-size: 11px;
-            font-weight: 600;
+            font-weight: 650;
         }
         .npd-stage-pill.done { background: #ecfdf5; color: #059669; }
         .npd-stage-pill.pending { background: #fff1f2; color: #e11d48; }
@@ -524,20 +768,22 @@ frappe.pages['npd-page'].on_page_load = function (wrapper) {
             display: inline-flex;
             align-items: center;
             gap: 8px;
-            background: #fff;
-            border: 1px solid var(--border-color);
-            border-radius: 7px;
-            padding: 6px 11px;
+            background: #ffffff;
+            border: 1px solid var(--border-med);
+            border-radius: 8px;
+            padding: 6px 12px;
             font-size: 12px;
-            font-weight: 600;
+            font-weight: 650;
             color: var(--text-primary);
             cursor: pointer;
-            transition: all 0.15s;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+            transition: transform 0.2s var(--spring), border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
         }
         .npd-inspect-btn:hover {
-            border-color: #2563eb;
-            color: #2563eb;
-            background: #eff6ff;
+            transform: translate3d(0, -1px, 0);
+            border-color: #4f46e5;
+            color: #4f46e5;
+            background: #eef2ff;
         }
         .npd-pill-mini {
             font-size: 10.5px;
@@ -560,139 +806,114 @@ frappe.pages['npd-page'].on_page_load = function (wrapper) {
         }
         .npd-page-btns { display: flex; gap: 6px; }
         .npd-page-btn {
-            border: 1px solid var(--border-color);
+            border: 1px solid var(--border-med);
             background: #fff;
-            border-radius: 6px;
-            padding: 5px 11px;
+            border-radius: 8px;
+            padding: 6px 12px;
             font-size: 12px;
-            font-weight: 500;
+            font-weight: 600;
             cursor: pointer;
+            transition: all 0.18s var(--spring);
         }
-        .npd-page-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-        .npd-page-btn:not(:disabled):hover { background: var(--bg-subtle); }
+        .npd-page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        .npd-page-btn:not(:disabled):hover { background: #f8fafc; }
 
+        /* 120FPS Composited Slide-Over Drawer */
         .npd-drawer-backdrop {
             position: fixed;
             inset: 0;
-            background: rgba(15, 23, 42, 0.42);
-            backdrop-filter: blur(2px);
+            background: rgba(10, 15, 29, 0.42);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
             z-index: 1040;
             opacity: 0;
             pointer-events: none;
-            transition: opacity 0.22s ease;
+            will-change: opacity;
+            transition: opacity 0.25s ease;
         }
-        .npd-drawer-backdrop.open {
-            opacity: 1;
-            pointer-events: auto;
-        }
+        .npd-drawer-backdrop.open { opacity: 1; pointer-events: auto; }
         .npd-drawer {
             position: fixed;
-            top: 0;
-            right: 0;
-            bottom: 0;
-            width: 560px;
+            top: 0; right: 0; bottom: 0;
+            width: 580px;
             max-width: 94vw;
             background: #ffffff;
-            box-shadow: -8px 0 32px rgba(15, 23, 42, 0.14);
+            box-shadow: -20px 0 50px rgba(10, 15, 29, 0.18);
             z-index: 1050;
             display: flex;
             flex-direction: column;
-            transform: translateX(100%);
-            transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+            will-change: transform;
+            transform: translate3d(100%, 0, 0);
+            transition: transform 0.34s var(--spring);
         }
-        .npd-drawer.open { transform: translateX(0); }
+        .npd-drawer.open { transform: translate3d(0, 0, 0); }
         .npd-drawer-head {
-            padding: 18px 22px;
-            border-bottom: 1px solid var(--border-color);
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--border-subtle);
             display: flex;
             justify-content: space-between;
             align-items: flex-start;
             gap: 12px;
-            background: #fff;
+            background: #ffffff;
         }
-        .npd-drawer-title { font-size: 16px; font-weight: 700; color: var(--text-primary); }
+        .npd-drawer-title { font-size: 16.5px; font-weight: 750; color: var(--text-primary); letter-spacing: -0.015em; }
         .npd-drawer-sub { font-size: 12px; color: var(--text-secondary); margin-top: 3px; }
         .npd-drawer-close {
-            border: 1px solid var(--border-color);
-            background: var(--bg-subtle);
-            width: 30px;
-            height: 30px;
-            border-radius: 7px;
-            font-size: 16px;
-            line-height: 1;
+            border: 1px solid var(--border-med);
+            background: #f8fafc;
+            width: 32px; height: 32px;
+            border-radius: 8px;
+            font-size: 18px; line-height: 1;
             cursor: pointer;
             color: var(--text-secondary);
+            transition: all 0.18s var(--spring);
         }
         .npd-drawer-close:hover { background: #e2e8f0; color: var(--text-primary); }
         .npd-drawer-body {
             flex: 1;
             overflow-y: auto;
-            padding: 18px 22px;
-            background: #f8fafc;
+            padding: 20px 24px;
+            background: #f4f6fa;
             display: flex;
             flex-direction: column;
             gap: 12px;
         }
 
         .npd-card {
-            background: #fff;
-            border: 1px solid var(--border-color);
-            border-radius: 10px;
+            background: #ffffff;
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
             padding: 14px;
             display: flex;
             gap: 14px;
-            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+            box-shadow: var(--shadow-card);
+            transition: transform 0.22s var(--spring), box-shadow 0.22s var(--spring);
         }
+        .npd-card:hover { transform: translate3d(0, -1px, 0); box-shadow: var(--shadow-lift); }
         .npd-card-img {
-            width: 96px;
-            height: 96px;
-            min-width: 96px;
-            border-radius: 8px;
-            border: 1px solid var(--border-color);
+            width: 96px; height: 96px; min-width: 96px;
+            border-radius: 10px;
+            border: 1px solid var(--border-subtle);
             background: #f8fafc;
-            display: flex;
-            align-items: center;
-            justify-content: center;
+            display: flex; align-items: center; justify-content: center;
             overflow: hidden;
-            position: relative;
         }
         .npd-card-img.has-img { cursor: zoom-in; }
         .npd-card-img img {
-            width: 100%;
-            height: 100%;
-            object-fit: contain;
-            padding: 4px;
-            transition: transform 0.2s ease;
+            width: 100%; height: 100%;
+            object-fit: contain; padding: 4px;
+            will-change: transform;
+            transition: transform 0.28s var(--spring);
         }
         .npd-card-img.has-img:hover img { transform: scale(1.08); }
         .npd-card-placeholder {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 4px;
-            color: #94a3b8;
-            font-size: 10px;
-            font-weight: 500;
+            display: flex; flex-direction: column; align-items: center; gap: 4px;
+            color: #94a3b8; font-size: 10px; font-weight: 500;
         }
         .npd-card-content { flex: 1; min-width: 0; }
-        .npd-card-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-            gap: 8px;
-        }
-        .npd-card-title {
-            font-size: 13px;
-            font-weight: 650;
-            color: var(--text-primary);
-            line-height: 1.35;
-        }
-        .npd-card-code {
-            font-size: 11px;
-            color: var(--text-muted);
-            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-            margin-top: 2px;
-        }
+        .npd-card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+        .npd-card-title { font-size: 13px; font-weight: 700; color: var(--text-primary); line-height: 1.35; }
+        .npd-card-code { font-size: 11px; color: var(--text-muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; margin-top: 2px; }
         .npd-card-stages {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -700,27 +921,30 @@ frappe.pages['npd-page'].on_page_load = function (wrapper) {
             margin-top: 10px;
         }
         .npd-cstage {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 5px 8px;
-            border-radius: 6px;
-            font-size: 11px;
-            font-weight: 500;
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 5px 9px; border-radius: 7px; font-size: 11px; font-weight: 600;
         }
         .npd-cstage.done { background: #ecfdf5; color: #065f46; }
         .npd-cstage.pend { background: #fff1f2; color: #9f1239; }
 
-        .npd-empty { text-align: center; padding: 32px !important; color: var(--text-muted); }
-        .npd-footer { font-size: 11.5px; color: var(--text-muted); padding: 4px 2px 20px; }
+        .npd-empty { text-align: center; padding: 36px !important; color: var(--text-muted); font-size: 12.5px; }
+        .npd-footer { font-size: 11.5px; color: var(--text-muted); padding: 4px 4px 12px; }
 
-        @media(max-width: 1150px) {
-            .npd-kpis { grid-template-columns: repeat(3, 1fr); }
-            .npd-charts { grid-template-columns: 1fr; }
-            .npd-filters { grid-template-columns: repeat(3, 1fr); }
+        @media(max-width: 1280px) {
+            .npd-bento { grid-template-columns: 1fr 1fr; }
+            .npd-bento .npd-panel:last-child { grid-column: span 2; }
         }
-        @media(max-width: 680px) {
+        @media(max-width: 1100px) {
+            .npd-kpis { grid-template-columns: repeat(3, 1fr); }
+            .npd-filters { grid-template-columns: repeat(3, 1fr); }
+            .npd-hero { flex-direction: column; align-items: flex-start; }
+        }
+        @media(max-width: 720px) {
             .npd-kpis { grid-template-columns: repeat(2, 1fr); }
+            .npd-bento { grid-template-columns: 1fr; }
+            .npd-bento .npd-panel:last-child { grid-column: span 1; }
+            .npd-donut-wrap { flex-direction: column; align-items: stretch; }
+            .npd-donut-box { margin: 0 auto; }
             .npd-filters { grid-template-columns: 1fr; }
         }
         </style>`;
@@ -728,23 +952,50 @@ frappe.pages['npd-page'].on_page_load = function (wrapper) {
 
     function buildUI() {
         root.html(css() + `<div class="npd">
+            <div class="npd-hero" id="npd-hero">
+                <div class="npd-hero-left">
+                    <div class="npd-live-pill"><span class="npd-live-dot"></span> Live Pipeline Telemetry</div>
+                    <div class="npd-hero-title">New Product Development Command Center</div>
+                    <div class="npd-hero-sub" id="npd-hero-sub">Synchronizing brand launches and vendor readiness...</div>
+                </div>
+                <div class="npd-hero-metrics" id="npd-hero-metrics"></div>
+            </div>
+
             <div class="npd-kpis" id="npd-kpis"></div>
 
-            <div class="npd-charts">
+            <div class="npd-bento">
                 <div class="npd-panel">
                     <div class="npd-panel-head">
-                        <div class="npd-panel-title">Launch Health Overview</div>
-                        <div class="npd-panel-sub" id="npd-health-total">0 total</div>
+                        <div class="npd-panel-title">Launch Status Mix</div>
+                        <div class="npd-panel-sub npd-num" id="npd-health-total">0 total</div>
                     </div>
-                    <div id="npd-health-chart"></div>
+                    <div id="npd-health-chart" style="flex:1;display:flex;"></div>
                 </div>
                 <div class="npd-panel">
                     <div class="npd-panel-head">
-                        <div class="npd-panel-title">Stage-Wise Item Readiness</div>
-                        <div class="npd-panel-sub">Completed vs. Pending across active items</div>
+                        <div class="npd-panel-title">Stage Readiness Velocity</div>
+                        <div class="npd-panel-sub">Active SKU completion</div>
                     </div>
-                    <div id="npd-stage-chart"></div>
+                    <div id="npd-stage-chart" style="flex:1;display:flex;"></div>
                 </div>
+                <div class="npd-panel">
+                    <div class="npd-panel-head">
+                        <div class="npd-panel-title">Monthly Launch Cadence</div>
+                        <div class="npd-panel-sub">Planned vs. Completed</div>
+                    </div>
+                    <div id="npd-pulse-chart" style="flex:1;display:flex;"></div>
+                </div>
+            </div>
+
+            <div class="npd-panel">
+                <div class="npd-panel-head">
+                    <div>
+                        <div class="npd-panel-title">Brand Portfolio Readiness</div>
+                        <div class="npd-panel-sub">Click any brand card to filter the control tower</div>
+                    </div>
+                    <div class="npd-panel-sub" id="npd-brand-count"></div>
+                </div>
+                <div class="npd-brand-strip" id="npd-brand-strip"></div>
             </div>
 
             <div class="npd-panel npd-filters">
@@ -790,7 +1041,7 @@ frappe.pages['npd-page'].on_page_load = function (wrapper) {
                         <div class="npd-panel-title">NPD Launch Register</div>
                         <div class="npd-panel-sub">Click any row's Item button to inspect product visuals and stage checklists</div>
                     </div>
-                    <div class="npd-panel-sub" id="npd-reg-count"></div>
+                    <div class="npd-panel-sub npd-num" id="npd-reg-count"></div>
                 </div>
                 <div class="npd-table-wrap">
                     <table class="npd-table">
@@ -838,6 +1089,8 @@ frappe.pages['npd-page'].on_page_load = function (wrapper) {
 
             <div class="npd-footer" id="npd-footer">Waiting for data...</div>
 
+            <div class="npd-tooltip" id="npd-tooltip"></div>
+
             <div class="npd-drawer-backdrop" id="npd-backdrop"></div>
             <aside class="npd-drawer" id="npd-drawer">
                 <div class="npd-drawer-head">
@@ -851,11 +1104,31 @@ frappe.pages['npd-page'].on_page_load = function (wrapper) {
             </aside>
         </div>`);
 
-        $('#npd-search,#npd-brand,#npd-status,#npd-enabled,#npd-month')
-            .on('input change', () => {
+        const $tt = $('#npd-tooltip');
+        root.on('mousemove', '[data-tt]', function (e) {
+            const html = $(this).attr('data-tt');
+            if (!html) return;
+            $tt.html(html).addClass('show').css({
+                left: Math.min(e.clientX + 14, window.innerWidth - 220) + 'px',
+                top: Math.max(e.clientY - 56, 12) + 'px'
+            });
+        }).on('mouseleave', '[data-tt]', () => {
+            $tt.removeClass('show');
+        });
+
+        let searchTimer;
+        $('#npd-search').on('input', () => {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(() => {
                 currentPage = 1;
                 applyFilters();
-            });
+            }, 80);
+        });
+
+        $('#npd-brand,#npd-status,#npd-enabled,#npd-month').on('change', () => {
+            currentPage = 1;
+            applyFilters();
+        });
 
         $('#npd-reset-filters').on('click', () => {
             $('#npd-search').val('');
@@ -867,7 +1140,7 @@ frappe.pages['npd-page'].on_page_load = function (wrapper) {
             applyFilters();
         });
 
-        root.on('click', '.npd-kpi[data-status]', function () {
+        root.on('click', '.npd-kpi[data-status], .npd-donut-seg[data-status], .npd-legend-item[data-status]', function () {
             const st = $(this).attr('data-status');
             const current = $('#npd-status').val();
             $('#npd-status').val(current === st ? '' : st);
@@ -875,9 +1148,24 @@ frappe.pages['npd-page'].on_page_load = function (wrapper) {
             applyFilters();
         });
 
+        root.on('click', '.npd-brand-card[data-brand]', function () {
+            const br = $(this).attr('data-brand');
+            const current = $('#npd-brand').val();
+            $('#npd-brand').val(current === br ? '' : br);
+            currentPage = 1;
+            applyFilters();
+        });
+
+        root.on('click', '.npd-pulse-col[data-month]', function () {
+            const m = $(this).attr('data-month');
+            const current = $('#npd-month').val();
+            $('#npd-month').val(current === m ? 'ALL' : m);
+            currentPage = 1;
+            applyFilters();
+        });
+
         root.on('click', '.npd-inspect-btn', function () {
-            const brandChildId = $(this).attr('data-id');
-            openDrawer(brandChildId);
+            openDrawer($(this).attr('data-id'));
         });
 
         $('#npd-drawer-close, #npd-backdrop').on('click', closeDrawer);
@@ -895,8 +1183,8 @@ frappe.pages['npd-page'].on_page_load = function (wrapper) {
                 size: 'large'
             });
             dlg.$body.html(`
-                <div style="display:flex;align-items:center;justify-content:center;padding:16px;background:#f8fafc;border-radius:8px;min-height:320px;">
-                    <img src="${esc(src)}" style="max-width:100%;max-height:72vh;object-fit:contain;border-radius:6px;">
+                <div style="display:flex;align-items:center;justify-content:center;padding:16px;background:#f8fafc;border-radius:10px;min-height:320px;">
+                    <img src="${esc(src)}" style="max-width:100%;max-height:72vh;object-fit:contain;border-radius:8px;">
                 </div>
             `);
             dlg.show();
@@ -965,7 +1253,9 @@ frappe.pages['npd-page'].on_page_load = function (wrapper) {
             }).join(''));
         }
 
-        $('#npd-backdrop, #npd-drawer').addClass('open');
+        requestAnimationFrame(() => {
+            $('#npd-backdrop, #npd-drawer').addClass('open');
+        });
     }
 
     function closeDrawer() {
@@ -1031,10 +1321,69 @@ frappe.pages['npd-page'].on_page_load = function (wrapper) {
             return true;
         });
 
+        renderHero();
         renderKPIs(statusFilter);
         renderCharts();
+        renderBrandLeaderboard(brand);
         renderMonthly();
         renderRegister();
+    }
+
+    function animateNumbers() {
+        root.find('[data-count]').each(function () {
+            const el = this;
+            const target = Number(el.getAttribute('data-count')) || 0;
+            const suffix = el.getAttribute('data-suffix') || '';
+            const startVal = Number(el.textContent.replace(/[^0-9.-]/g, '')) || 0;
+            if (startVal === target) {
+                el.textContent = target.toLocaleString('en-IN') + suffix;
+                return;
+            }
+            const duration = 380;
+            const startTime = performance.now();
+
+            function step(now) {
+                const progress = Math.min((now - startTime) / duration, 1);
+                const eased = 1 - Math.pow(1 - progress, 4);
+                const current = Math.round(startVal + (target - startVal) * eased);
+                el.textContent = current.toLocaleString('en-IN') + suffix;
+                if (progress < 1) requestAnimationFrame(step);
+            }
+            requestAnimationFrame(step);
+        });
+    }
+
+    function renderHero() {
+        let totalChecks = 0;
+        let doneChecks = 0;
+        let onSchedule = 0;
+
+        rows.forEach(r => {
+            const st = getStatus(r).label;
+            if (st === 'COMPLETED' || st === 'ON TRACK' || st === 'IN PROGRESS') onSchedule++;
+            getItems(r).forEach(it => {
+                totalChecks += 4;
+                STAGES.forEach(s => { if (itemDone(it, s)) doneChecks++; });
+            });
+        });
+
+        const readinessScore = totalChecks ? Math.round((doneChecks / totalChecks) * 100) : 0;
+        const scheduleHealth = rows.length ? Math.round((onSchedule / rows.length) * 100) : 0;
+
+        $('#npd-hero-sub').text(
+            `Monitoring ${rows.length.toLocaleString('en-IN')} active brand launches across 4 critical supply-chain milestones`
+        );
+
+        $('#npd-hero-metrics').html(`
+            <div class="npd-hero-stat">
+                <div class="npd-hero-stat-lbl">Overall SKU Readiness</div>
+                <div class="npd-hero-stat-val npd-num" data-count="${readinessScore}" data-suffix="%" style="color:#34d399">${readinessScore}%</div>
+            </div>
+            <div class="npd-hero-stat">
+                <div class="npd-hero-stat-lbl">Schedule Health</div>
+                <div class="npd-hero-stat-val npd-num" data-count="${scheduleHealth}" data-suffix="%" style="color:#818cf8">${scheduleHealth}%</div>
+            </div>
+        `);
     }
 
     function renderKPIs(activeStatus) {
@@ -1059,37 +1408,42 @@ frappe.pages['npd-page'].on_page_load = function (wrapper) {
         });
 
         const cards = [
-            { label: 'NPD RECORDS', val: rows.length, sub: 'Filtered launches', dot: '#64748b', filter: '' },
-            { label: 'COMPLETED', val: completed, sub: 'All stages verified', dot: '#10b981', filter: 'COMPLETED' },
-            { label: 'OVERDUE', val: overdue, sub: 'Past milestone date', dot: '#ef4444', filter: 'OVERDUE' },
-            { label: 'IN PROGRESS', val: progress, sub: 'Active execution', dot: '#3b82f6', filter: 'IN PROGRESS' },
-            { label: 'AT RISK', val: risk, sub: 'Due within 7 days', dot: '#f59e0b', filter: 'AT RISK' },
-            { label: 'PENDING ITEMS', val: itemPending, sub: `Out of ${itemTotal} active items`, dot: '#e11d48', filter: '' }
+            { label: 'NPD RECORDS', val: rows.length, sub: 'Filtered launches', color: '#4f46e5', bg: '#eef2ff', icon: '◈', filter: '' },
+            { label: 'COMPLETED', val: completed, sub: 'All stages verified', color: '#10b981', bg: '#ecfdf5', icon: '✓', filter: 'COMPLETED' },
+            { label: 'OVERDUE', val: overdue, sub: 'Past milestone date', color: '#ef4444', bg: '#fef2f2', icon: '!', filter: 'OVERDUE' },
+            { label: 'IN PROGRESS', val: progress, sub: 'Active execution', color: '#3b82f6', bg: '#eff6ff', icon: '↻', filter: 'IN PROGRESS' },
+            { label: 'AT RISK', val: risk, sub: 'Due within 7 days', color: '#f59e0b', bg: '#fffbeb', icon: '⚡', filter: 'AT RISK' },
+            { label: 'PENDING ITEMS', val: itemPending, sub: `Out of ${itemTotal.toLocaleString('en-IN')} active SKUs`, color: '#e11d48', bg: '#fff1f2', icon: '◫', filter: '' }
         ];
 
         $('#npd-kpis').html(cards.map(c => `
             <div class="npd-kpi ${c.filter && activeStatus === c.filter ? 'active-filter' : ''}"
+                 style="--kpi-color:${c.color};--kpi-bg:${c.bg}"
                  ${c.filter ? `data-status="${c.filter}" title="Click to filter by ${c.label}"` : ''}>
                 <div class="npd-kpi-top">
                     <label>${c.label}</label>
-                    <span class="npd-kpi-dot" style="background:${c.dot}"></span>
+                    <span class="npd-kpi-icon">${c.icon}</span>
                 </div>
-                <strong>${c.val.toLocaleString('en-IN')}</strong>
+                <strong class="npd-num" data-count="${c.val}">${c.val.toLocaleString('en-IN')}</strong>
                 <small>${c.sub}</small>
             </div>
         `).join(''));
+
+        animateNumbers();
     }
 
     function renderCharts() {
         const total = rows.length;
-        $('#npd-health-total').text(`${total.toLocaleString('en-IN')} filtered records`);
+        $('#npd-health-total').text(`${total.toLocaleString('en-IN')} records`);
 
         if (!total) {
-            $('#npd-health-chart').html('<div class="npd-empty">No matching records</div>');
-            $('#npd-stage-chart').html('<div class="npd-empty">No stage data</div>');
+            $('#npd-health-chart').html('<div class="npd-empty" style="width:100%">No matching records</div>');
+            $('#npd-stage-chart').html('<div class="npd-empty" style="width:100%">No stage data</div>');
+            $('#npd-pulse-chart').html('<div class="npd-empty" style="width:100%">No timeline data</div>');
             return;
         }
 
+        // 1. High-DPI Interactive Donut Chart
         const statusDefs = [
             { key: 'COMPLETED', label: 'Completed', color: '#10b981' },
             { key: 'ON TRACK', label: 'On Track', color: '#0ea5e9' },
@@ -1097,7 +1451,7 @@ frappe.pages['npd-page'].on_page_load = function (wrapper) {
             { key: 'AT RISK', label: 'At Risk', color: '#f59e0b' },
             { key: 'DUE TODAY', label: 'Due Today', color: '#f97316' },
             { key: 'OVERDUE', label: 'Overdue', color: '#ef4444' },
-            { key: 'PLAN INCOMPLETE', label: 'Plan Incomplete', color: '#94a3b8' }
+            { key: 'PLAN INCOMPLETE', label: 'Incomplete', color: '#94a3b8' }
         ];
 
         const counts = {};
@@ -1107,34 +1461,61 @@ frappe.pages['npd-page'].on_page_load = function (wrapper) {
         });
 
         const activeStatuses = statusDefs.filter(s => counts[s.key] > 0);
+        const radius = 60;
+        const circumference = 2 * Math.PI * radius;
+        const gap = activeStatuses.length > 1 ? 4.5 : 0;
+        let offset = 0;
 
-        const barHtml = activeStatuses.map(s => {
-            const pct = (counts[s.key] / total) * 100;
-            return `<div class="npd-health-seg" style="width:${pct}%;background:${s.color}" title="${s.label}: ${counts[s.key]} (${pct.toFixed(1)}%)"></div>`;
+        const segmentsHtml = activeStatuses.map(s => {
+            const fraction = counts[s.key] / total;
+            const dash = Math.max(0, fraction * circumference - gap);
+            const tt = esc(`<div class='npd-tt-title'>${s.label}</div><div class='npd-tt-row'><span>Launches</span><span class='npd-tt-val'>${counts[s.key]} (${(fraction * 100).toFixed(1)}%)</span></div>`);
+            const seg = `<circle class="npd-donut-seg" cx="78" cy="78" r="${radius}"
+                stroke="${s.color}"
+                stroke-dasharray="${dash} ${circumference}"
+                stroke-dashoffset="${-offset}"
+                data-status="${s.key}"
+                data-tt="${tt}"></circle>`;
+            offset += fraction * circumference;
+            return seg;
         }).join('');
+
+        const completedPct = Math.round(((counts['COMPLETED'] || 0) / total) * 100);
 
         const legendHtml = activeStatuses.map(s => {
             const cnt = counts[s.key];
-            const pct = ((cnt / total) * 100).toFixed(1);
+            const pct = Math.round((cnt / total) * 100);
             return `
-                <div class="npd-legend-item" onclick="$('#npd-status').val('${s.key}').trigger('change')">
+                <div class="npd-legend-item" data-status="${s.key}">
                     <div class="npd-legend-left">
-                        <span class="npd-kpi-dot" style="background:${s.color}"></span>
+                        <span class="npd-dot" style="background:${s.color}"></span>
                         <span>${s.label}</span>
                     </div>
-                    <div>
+                    <div class="npd-num">
                         <span class="npd-legend-val">${cnt.toLocaleString('en-IN')}</span>
-                        <span class="npd-legend-pct">(${pct}%)</span>
+                        <span class="npd-legend-pct">${pct}%</span>
                     </div>
                 </div>
             `;
         }).join('');
 
         $('#npd-health-chart').html(`
-            <div class="npd-health-bar">${barHtml}</div>
-            <div class="npd-legend-grid">${legendHtml}</div>
+            <div class="npd-donut-wrap">
+                <div class="npd-donut-box">
+                    <svg class="npd-donut-svg" viewBox="0 0 156 156">
+                        <circle cx="78" cy="78" r="${radius}" fill="none" stroke="#f1f5f9" stroke-width="15"/>
+                        ${segmentsHtml}
+                    </svg>
+                    <div class="npd-donut-center">
+                        <strong class="npd-num">${completedPct}%</strong>
+                        <span>Done</span>
+                    </div>
+                </div>
+                <div class="npd-donut-legend">${legendHtml}</div>
+            </div>
         `);
 
+        // 2. Stage Velocity Capsule Bars
         let totalItems = 0;
         rows.forEach(r => { totalItems += getItems(r).length; });
 
@@ -1147,24 +1528,174 @@ frappe.pages['npd-page'].on_page_load = function (wrapper) {
             });
             const pendCount = totalItems - doneCount;
             const pct = totalItems ? Math.round((doneCount / totalItems) * 100) : 0;
+            const tt = esc(`<div class='npd-tt-title'>${st.label}</div><div class='npd-tt-row'><span>Completed</span><span class='npd-tt-val'>${doneCount} SKUs</span></div><div class='npd-tt-row'><span>Pending</span><span class='npd-tt-val'>${pendCount} SKUs</span></div>`);
 
             return `
-                <div class="npd-sbar-row">
+                <div class="npd-sbar-row" data-tt="${tt}">
                     <div class="npd-sbar-meta">
-                        <span class="npd-sbar-label">${st.label}</span>
-                        <span class="npd-sbar-nums">
-                            <b style="color:#059669">${doneCount.toLocaleString('en-IN')} Done</b> · 
-                            <span style="color:#e11d48">${pendCount.toLocaleString('en-IN')} Pending</span> (${pct}%)
+                        <span class="npd-sbar-label">
+                            <span class="npd-dot" style="background:${st.color}"></span>
+                            ${st.label}
+                        </span>
+                        <span class="npd-sbar-nums npd-num">
+                            <b style="color:var(--text-primary)">${doneCount.toLocaleString('en-IN')}</b>/${totalItems.toLocaleString('en-IN')}
+                            <span style="color:var(--text-muted);margin-left:4px">(${pct}%)</span>
                         </span>
                     </div>
                     <div class="npd-sbar-track">
-                        <div class="npd-sbar-fill" style="width:${pct}%"></div>
+                        <div class="npd-sbar-fill" style="width:${pct}%;background:${st.grad}"></div>
                     </div>
                 </div>
             `;
         }).join('');
 
         $('#npd-stage-chart').html(`<div class="npd-stage-bars">${stageHtml}</div>`);
+
+        // 3. Monthly Launch Cadence Area Spline + Gradient Columns
+        const mMap = {};
+        rows.forEach(r => {
+            const p = makePlan(r);
+            if (!p.valid) return;
+            const k = monthKey(p.deadline);
+            if (!mMap[k]) mMap[k] = { key: k, total: 0, completed: 0 };
+            mMap[k].total++;
+            if (getStatus(r).label === 'COMPLETED') mMap[k].completed++;
+        });
+
+        const series = Object.values(mMap).sort((a, b) => a.key.localeCompare(b.key)).slice(-8);
+
+        if (!series.length) {
+            $('#npd-pulse-chart').html('<div class="npd-empty" style="width:100%">No valid completion dates</div>');
+            return;
+        }
+
+        const W = 430, H = 172, padX = 26, padTop = 20, padBot = 26;
+        const plotH = H - padTop - padBot;
+        const maxVal = Math.max(...series.map(s => s.total), 1);
+        const stepX = series.length > 1 ? (W - padX * 2) / (series.length - 1) : 0;
+        const barW = Math.min(28, series.length > 1 ? stepX * 0.54 : 30);
+
+        const pts = series.map((s, idx) => {
+            const cx = series.length === 1 ? W / 2 : padX + idx * stepX;
+            const totalH = (s.total / maxVal) * plotH;
+            const compH = (s.completed / maxVal) * plotH;
+            return {
+                ...s,
+                cx,
+                barY: padTop + plotH - totalH,
+                barH: Math.max(totalH, 4),
+                lineY: padTop + plotH - compH,
+                shortMonth: monthLabel(s.key).split(' ')[0]
+            };
+        });
+
+        let splinePath = '';
+        let areaPath = '';
+        if (pts.length > 1) {
+            splinePath = `M ${pts[0].cx} ${pts[0].lineY}`;
+            for (let i = 0; i < pts.length - 1; i++) {
+                const p0 = pts[i];
+                const p1 = pts[i + 1];
+                const midX = (p0.cx + p1.cx) / 2;
+                splinePath += ` C ${midX} ${p0.lineY}, ${midX} ${p1.lineY}, ${p1.cx} ${p1.lineY}`;
+            }
+            areaPath = `${splinePath} L ${pts[pts.length - 1].cx} ${padTop + plotH} L ${pts[0].cx} ${padTop + plotH} Z`;
+        }
+
+        const gridLines = [0, 0.5, 1].map(f => {
+            const y = padTop + plotH * (1 - f);
+            return `<line x1="6" y1="${y}" x2="${W - 6}" y2="${y}" stroke="#f1f5f9" stroke-width="1" />`;
+        }).join('');
+
+        $('#npd-pulse-chart').html(`
+            <div class="npd-pulse-wrap">
+                <svg class="npd-pulse-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+                    <defs>
+                        <linearGradient id="npdBarGrad" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#6366f1" stop-opacity="0.32"/>
+                            <stop offset="100%" stop-color="#6366f1" stop-opacity="0.06"/>
+                        </linearGradient>
+                        <linearGradient id="npdAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#10b981" stop-opacity="0.26"/>
+                            <stop offset="100%" stop-color="#10b981" stop-opacity="0.0"/>
+                        </linearGradient>
+                    </defs>
+                    ${gridLines}
+                    ${areaPath ? `<path d="${areaPath}" fill="url(#npdAreaGrad)"/>` : ''}
+                    ${pts.map(p => {
+                        const tt = esc(`<div class='npd-tt-title'>${monthLabel(p.key)}</div><div class='npd-tt-row'><span>Planned</span><span class='npd-tt-val'>${p.total}</span></div><div class='npd-tt-row'><span>Completed</span><span class='npd-tt-val' style='color:#34d399'>${p.completed}</span></div>`);
+                        return `
+                        <g class="npd-pulse-col" data-month="${p.key}" data-tt="${tt}">
+                            <rect class="npd-bar-rect" x="${p.cx - barW / 2}" y="${p.barY}" width="${barW}" height="${p.barH}" rx="6" fill="url(#npdBarGrad)" stroke="#6366f1" stroke-opacity="0.4" stroke-width="1"/>
+                            <text x="${p.cx}" y="${H - 7}" text-anchor="middle" fill="#64748b" font-size="10.5" font-weight="650">${p.shortMonth}</text>
+                            <text x="${p.cx}" y="${p.barY - 6}" text-anchor="middle" fill="#334155" font-size="10" font-weight="750">${p.total}</text>
+                        </g>`;
+                    }).join('')}
+                    ${splinePath ? `<path d="${splinePath}" fill="none" stroke="#10b981" stroke-width="2.6" stroke-linecap="round"/>` : ''}
+                    ${pts.map(p => `
+                        <circle cx="${p.cx}" cy="${p.lineY}" r="4" fill="#ffffff" stroke="#10b981" stroke-width="2.4"/>
+                    `).join('')}
+                </svg>
+                <div class="npd-pulse-foot">
+                    <div class="npd-pulse-keys">
+                        <span class="npd-pulse-key"><span class="npd-dot" style="background:#6366f1"></span>Planned Launches</span>
+                        <span class="npd-pulse-key"><span class="npd-dot" style="background:#10b981"></span>Completed</span>
+                    </div>
+                    <span>Click column to filter</span>
+                </div>
+            </div>
+        `);
+    }
+
+    function renderBrandLeaderboard(selectedBrand) {
+        const enabledMode = $('#npd-enabled').val() || 'enabled';
+        const pool = brands.filter(r => {
+            if (enabledMode === 'enabled' && !n(r.enabled)) return false;
+            if (enabledMode === 'disabled' && n(r.enabled)) return false;
+            return true;
+        });
+
+        const map = {};
+        pool.forEach(r => {
+            const b = r.main_brand || 'Unassigned';
+            if (!map[b]) map[b] = { name: b, launches: 0, totalChecks: 0, doneChecks: 0, overdue: 0 };
+            map[b].launches++;
+            if (getStatus(r).label === 'OVERDUE') map[b].overdue++;
+            getItems(r).forEach(it => {
+                map[b].totalChecks += 4;
+                STAGES.forEach(s => { if (itemDone(it, s)) map[b].doneChecks++; });
+            });
+        });
+
+        const list = Object.values(map)
+            .sort((a, b) => b.launches - a.launches)
+            .slice(0, 6);
+
+        $('#npd-brand-count').text(`Top ${list.length} active portfolios`);
+
+        if (!list.length) {
+            $('#npd-brand-strip').html('<div class="npd-empty" style="grid-column:1/-1">No brand data available</div>');
+            return;
+        }
+
+        $('#npd-brand-strip').html(list.map(b => {
+            const pct = b.totalChecks ? Math.round((b.doneChecks / b.totalChecks) * 100) : 0;
+            return `
+                <div class="npd-brand-card ${selectedBrand === b.name ? 'active' : ''}" data-brand="${esc(b.name)}">
+                    <div class="npd-bcard-top">
+                        <span class="npd-bcard-name">${esc(b.name)}</span>
+                        <span class="npd-bcard-pct npd-num">${pct}%</span>
+                    </div>
+                    <div class="npd-bcard-bar"><div class="npd-bcard-fill" style="width:${pct}%"></div></div>
+                    <div class="npd-bcard-sub npd-num">
+                        <span>${b.launches} Launches</span>
+                        <span style="color:${b.overdue ? '#dc2626' : '#059669'};font-weight:650">
+                            ${b.overdue ? `${b.overdue} Overdue` : 'On Schedule'}
+                        </span>
+                    </div>
+                </div>
+            `;
+        }).join(''));
     }
 
     function monthlyData() {
@@ -1214,7 +1745,7 @@ frappe.pages['npd-page'].on_page_load = function (wrapper) {
         $('#npd-month-summary').html(
             data.length
                 ? data.map(m => `
-                    <tr>
+                    <tr class="npd-num">
                         <td><b>${monthLabel(m.key)}</b></td>
                         <td>${m.launches}</td>
                         <td>${m.completed}</td>
@@ -1263,7 +1794,7 @@ frappe.pages['npd-page'].on_page_load = function (wrapper) {
                 const pl = p.valid ? p.stages.find(x => x.key === st.key) : null;
 
                 return `
-                    <td>
+                    <td class="npd-num">
                         <span class="npd-stage-pill ${done ? 'done' : 'pending'}">
                             ${done ? '✓' : '○'} ${count}/${a.length}
                         </span>
@@ -1279,12 +1810,12 @@ frappe.pages['npd-page'].on_page_load = function (wrapper) {
                         <div class="npd-muted">${esc(r.name)}</div>
                     </td>
                     <td>${esc(r.main_brand || '—')}</td>
-                    <td style="white-space:nowrap;font-weight:500">${fmt(d(r.custom_completion_date))}</td>
+                    <td class="npd-num" style="white-space:nowrap;font-weight:600">${fmt(d(r.custom_completion_date))}</td>
                     <td><span class="npd-badge ${s.cls}">${s.label}</span></td>
-                    <td>
+                    <td class="npd-num">
                         <div class="npd-progress-wrap">
                             <div class="npd-progress"><span style="width:${pct}%"></span></div>
-                            <span style="font-size:11.5px;font-weight:600">${pct}%</span>
+                            <span style="font-size:11.5px;font-weight:700">${pct}%</span>
                         </div>
                     </td>
                     ${stageCells}
@@ -1298,13 +1829,13 @@ frappe.pages['npd-page'].on_page_load = function (wrapper) {
                             : '<span class="npd-muted">No items</span>'
                         }
                     </td>
-                    <td>${s.late ? `<span style="color:#dc2626;font-weight:600">${s.late}d</span>` : '<span class="npd-muted">—</span>'}</td>
+                    <td class="npd-num">${s.late ? `<span style="color:#dc2626;font-weight:750">${s.late}d</span>` : '<span class="npd-muted">—</span>'}</td>
                 </tr>
             `;
         }).join(''));
 
         $('#npd-pagination').html(`
-            <div>Page <b>${currentPage}</b> of <b>${totalPages}</b></div>
+            <div class="npd-num">Page <b>${currentPage}</b> of <b>${totalPages}</b></div>
             <div class="npd-page-btns">
                 <button class="npd-page-btn" id="npd-prev" ${currentPage <= 1 ? 'disabled' : ''}>← Previous</button>
                 <button class="npd-page-btn" id="npd-next" ${currentPage >= totalPages ? 'disabled' : ''}>Next →</button>
