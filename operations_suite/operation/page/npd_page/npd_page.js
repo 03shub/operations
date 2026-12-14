@@ -1,7 +1,7 @@
 frappe.pages['npd-page'].on_page_load = function (wrapper) {
     const page = frappe.ui.make_app_page({
         parent: wrapper,
-        title: 'NPD Launch Control Tower',
+        title: 'NPD Dashboard',
         single_column: true
     });
 
@@ -82,7 +82,13 @@ frappe.pages['npd-page'].on_page_load = function (wrapper) {
             .toLocaleString('en-IN', { month: 'short', year: 'numeric' });
     };
 
-    const today = () => d(new Date());
+    // Return today's date at local midnight.
+    // Passing a Date object to d() returned null because d() expects an ISO date string.
+    // That caused: Cannot read properties of null (reading 'getTime').
+    const today = () => {
+        const now = new Date();
+        return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    };
 
     function getItems(row) {
         return itemMap[row.name] || [];
@@ -305,7 +311,32 @@ frappe.pages['npd-page'].on_page_load = function (wrapper) {
             background: radial-gradient(circle, rgba(99, 102, 241, 0.25) 0%, transparent 70%);
             pointer-events: none;
         }
-        .npd-hero-left { display: flex; flex-direction: column; gap: 4px; z-index: 1; }
+        .npd-hero-left { display: flex; flex-direction: column; gap: 4px; z-index: 2; max-width: 48%; }
+        .npd-hero-kicker {
+            display: inline-flex; align-items: center; gap: 7px; width: fit-content;
+            margin: 0 0 5px; padding: 5px 10px; border-radius: 999px;
+            color: #ddd6fe; background: rgba(139, 92, 246, .18);
+            border: 1px solid rgba(196, 181, 253, .28);
+            font-size: 10px; font-weight: 800; letter-spacing: .09em;
+            text-transform: uppercase;
+        }
+        .npd-hero-visual {
+            position: absolute; z-index: 1; right: 205px; bottom: -13px;
+            width: min(38%, 440px); height: 158px; display: flex;
+            align-items: flex-end; justify-content: center; gap: 2px;
+            pointer-events: none; opacity: .96;
+        }
+        .npd-hero-visual img {
+            display: block; width: 33%; height: 132px; object-fit: contain;
+            object-position: bottom center; filter: drop-shadow(0 9px 10px rgba(0,0,0,.42));
+        }
+        .npd-hero-visual img:nth-child(2) { width: 39%; height: 158px; }
+        .npd-hero-visual img:nth-child(3) { width: 31%; height: 122px; }
+        .npd-hero-visual-fallback {
+            position: absolute; inset: 0; display: flex; align-items: flex-end;
+            justify-content: center; gap: 18px; font-size: 64px;
+            filter: drop-shadow(0 8px 8px rgba(0,0,0,.35));
+        }
         .npd-live-pill {
             display: inline-flex;
             align-items: center;
@@ -930,6 +961,77 @@ frappe.pages['npd-page'].on_page_load = function (wrapper) {
         .npd-empty { text-align: center; padding: 36px !important; color: var(--text-muted); font-size: 12.5px; }
         .npd-footer { font-size: 11.5px; color: var(--text-muted); padding: 4px 4px 12px; }
 
+
+        /* V2 Premium analytics layer */
+        .npd-v2-grid {
+            display: grid;
+            grid-template-columns: 1.15fr 0.85fr;
+            gap: 16px;
+            margin: 0 0 18px;
+        }
+        .npd-v2-grid .npd-panel { margin: 0; min-width: 0; }
+        .npd-v2-wide { grid-column: 1 / -1; }
+        .npd-v2-metrics {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .npd-v2-metric {
+            padding: 15px 17px;
+            border: 1px solid var(--border-subtle);
+            border-radius: 13px;
+            background: linear-gradient(145deg,#fff,#f8fafc);
+            box-shadow: var(--shadow-card);
+            min-width: 0;
+        }
+        .npd-v2-metric-label { color: var(--text-muted); font-size: 10px; font-weight: 750; letter-spacing: .07em; text-transform: uppercase; }
+        .npd-v2-metric-value { color: var(--text-primary); font-size: 25px; line-height: 1.2; font-weight: 850; letter-spacing: -.04em; margin-top: 6px; }
+        .npd-v2-metric-note { color: var(--text-secondary); font-size: 11px; margin-top: 3px; }
+        .npd-v2-list { display:flex; flex-direction:column; gap:12px; }
+        .npd-v2-bar-row { display:grid; grid-template-columns: minmax(115px, .8fr) 2fr 42px; gap:12px; align-items:center; font-size:12px; }
+        .npd-v2-bar-label { color:var(--text-secondary); font-weight:650; }
+        .npd-v2-track { height:10px; border-radius:99px; background:#edf1f7; overflow:hidden; }
+        .npd-v2-fill { height:100%; width:0; border-radius:99px; transition:width .85s cubic-bezier(.16,1,.3,1); }
+        .npd-v2-bar-value { text-align:right; color:var(--text-primary); font-weight:800; font-variant-numeric:tabular-nums; }
+        .npd-v2-heat-wrap { overflow-x:auto; }
+        .npd-v2-heat { width:100%; min-width:580px; border-collapse:separate; border-spacing:5px; }
+        .npd-v2-heat th { text-align:left; color:var(--text-muted); font-size:10px; text-transform:uppercase; letter-spacing:.05em; padding:5px 7px; }
+        .npd-v2-heat td { padding:9px 8px; border-radius:7px; text-align:center; font-size:10px; font-weight:750; white-space:nowrap; }
+        .npd-v2-heat td:first-child { text-align:left; background:#f8fafc; color:var(--text-primary); min-width:130px; }
+        .npd-v2-cell-done { background:#dcfce7; color:#166534; }
+        .npd-v2-cell-late { background:#fee2e2; color:#991b1b; }
+        .npd-v2-cell-active { background:#dbeafe; color:#1d4ed8; }
+        .npd-v2-cell-pending { background:#f1f5f9; color:#64748b; }
+        .npd-v2-projects { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+        .npd-v2-project { border:1px solid var(--border-subtle); border-radius:12px; padding:13px; background:linear-gradient(145deg,#fff,#fbfcff); transition:transform .2s ease,box-shadow .2s ease; }
+        .npd-v2-project:hover { transform:translateY(-2px); box-shadow:var(--shadow-lift); }
+        .npd-v2-project-top { display:flex; justify-content:space-between; gap:8px; align-items:flex-start; }
+        .npd-v2-project-name { font-size:12px; font-weight:800; color:var(--text-primary); }
+        .npd-v2-project-brand { font-size:10px; color:var(--text-muted); margin-top:2px; }
+        .npd-v2-project-date { font-size:10px; color:var(--text-secondary); white-space:nowrap; }
+        .npd-v2-project-progress { height:7px; background:#edf1f7; border-radius:99px; overflow:hidden; margin:11px 0 7px; }
+        .npd-v2-project-progress span { display:block; height:100%; border-radius:99px; background:linear-gradient(90deg,#818cf8,#4f46e5); }
+        .npd-v2-project-foot { display:flex; justify-content:space-between; color:var(--text-muted); font-size:10px; gap:8px; }
+        .npd-v2-risk { display:inline-flex; padding:3px 7px; border-radius:99px; font-size:9px; font-weight:800; letter-spacing:.04em; white-space:nowrap; }
+        .npd-v2-risk.good { background:#dcfce7;color:#166534; }
+        .npd-v2-risk.warn { background:#fef3c7;color:#92400e; }
+        .npd-v2-risk.bad { background:#fee2e2;color:#991b1b; }
+        .npd-v2-risk.neutral { background:#f1f5f9;color:#64748b; }
+        .npd-v2-note { color:var(--text-muted); font-size:10px; line-height:1.5; margin-top:10px; }
+        @media(max-width:1100px) {
+            .npd-v2-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+        }
+        @media(max-width:720px) {
+            .npd-v2-grid { grid-template-columns:1fr; }
+            .npd-v2-wide { grid-column:auto; }
+            .npd-v2-projects { grid-template-columns:1fr; }
+            .npd-v2-bar-row { grid-template-columns:100px 1fr 34px; gap:8px; }
+        }
+        @media(prefers-reduced-motion:reduce) {
+            .npd-v2-fill,.npd-v2-project { transition:none !important; }
+        }
+
         @media(max-width: 1280px) {
             .npd-bento { grid-template-columns: 1fr 1fr; }
             .npd-bento .npd-panel:last-child { grid-column: span 2; }
@@ -938,6 +1040,8 @@ frappe.pages['npd-page'].on_page_load = function (wrapper) {
             .npd-kpis { grid-template-columns: repeat(3, 1fr); }
             .npd-filters { grid-template-columns: repeat(3, 1fr); }
             .npd-hero { flex-direction: column; align-items: flex-start; }
+            .npd-hero-left { max-width: 100%; }
+            .npd-hero-visual { display: none; }
         }
         @media(max-width: 720px) {
             .npd-kpis { grid-template-columns: repeat(2, 1fr); }
@@ -955,8 +1059,15 @@ frappe.pages['npd-page'].on_page_load = function (wrapper) {
             <div class="npd-hero" id="npd-hero">
                 <div class="npd-hero-left">
                     <div class="npd-live-pill"><span class="npd-live-dot"></span> Live Pipeline Telemetry</div>
-                    <div class="npd-hero-title">New Product Development Command Center</div>
+                    <div class="npd-hero-kicker">INDUSTRY SHOWCASE</div>
+                    <div class="npd-hero-title">New Product Development Center</div>
                     <div class="npd-hero-sub" id="npd-hero-sub">Synchronizing brand launches and vendor readiness...</div>
+                </div>
+                <div class="npd-hero-visual" aria-hidden="true">
+                    <div class="npd-hero-visual-fallback"></div>
+                    <img src="/files/vehicle_image_1.png" alt="" loading="lazy" onerror="this.style.display='none'">
+                    <img src="/files/vehicle_image_2.png" alt="" loading="lazy" onerror="this.style.display='none'">
+                    <img src="/files/vehicle_image_3.png" alt="" loading="lazy" onerror="this.style.display='none'">
                 </div>
                 <div class="npd-hero-metrics" id="npd-hero-metrics"></div>
             </div>
@@ -996,6 +1107,55 @@ frappe.pages['npd-page'].on_page_load = function (wrapper) {
                     <div class="npd-panel-sub" id="npd-brand-count"></div>
                 </div>
                 <div class="npd-brand-strip" id="npd-brand-strip"></div>
+            </div>
+
+            <div class="npd-v2-metrics" id="npd-v2-metrics"></div>
+
+            <div class="npd-v2-grid">
+                <div class="npd-panel">
+                    <div class="npd-panel-head">
+                        <div>
+                            <div class="npd-panel-title">Stage Bottleneck Intelligence</div>
+                            <div class="npd-panel-sub">Pending work by stage across the filtered portfolio</div>
+                        </div>
+                        <span class="npd-panel-sub">SKU-level</span>
+                    </div>
+                    <div class="npd-v2-list" id="npd-v2-bottlenecks"></div>
+                    <div class="npd-v2-note">Bars show the number of linked active Items whose stage checkbox is still pending. This is workload visibility, not a supplier performance score.</div>
+                </div>
+
+                <div class="npd-panel">
+                    <div class="npd-panel-head">
+                        <div>
+                            <div class="npd-panel-title">Launch Confidence Index</div>
+                            <div class="npd-panel-sub">Transparent readiness and schedule indicator</div>
+                        </div>
+                    </div>
+                    <div id="npd-v2-confidence"></div>
+                    <div class="npd-v2-note">Calculated from item-stage completion and project schedule status using the existing four stage checkboxes and planned milestone dates. It is an operational indicator, not an AI prediction.</div>
+                </div>
+
+                <div class="npd-panel npd-v2-wide">
+                    <div class="npd-panel-head">
+                        <div>
+                            <div class="npd-panel-title">Milestone Risk Heatmap</div>
+                            <div class="npd-panel-sub">Project-by-project stage status based on planned dates and completion checkboxes</div>
+                        </div>
+                        <span class="npd-panel-sub">Select a project in the register for item detail</span>
+                    </div>
+                    <div class="npd-v2-heat-wrap" id="npd-v2-heatmap"></div>
+                </div>
+
+                <div class="npd-panel npd-v2-wide">
+                    <div class="npd-panel-head">
+                        <div>
+                            <div class="npd-panel-title">Upcoming Launch Radar</div>
+                            <div class="npd-panel-sub">Nearest launch deadlines in the current filtered portfolio</div>
+                        </div>
+                        <span class="npd-panel-sub">Sorted by launch date</span>
+                    </div>
+                    <div class="npd-v2-projects" id="npd-v2-launch-radar"></div>
+                </div>
             </div>
 
             <div class="npd-panel npd-filters">
@@ -1325,6 +1485,7 @@ frappe.pages['npd-page'].on_page_load = function (wrapper) {
         renderKPIs(statusFilter);
         renderCharts();
         renderBrandLeaderboard(brand);
+        renderAdvancedAnalytics();
         renderMonthly();
         renderRegister();
     }
@@ -1645,6 +1806,184 @@ frappe.pages['npd-page'].on_page_load = function (wrapper) {
                 </div>
             </div>
         `);
+    }
+
+
+    function renderAdvancedAnalytics() {
+        const totalItems = rows.reduce((sum, r) => sum + getItems(r).length, 0);
+        const totalChecks = totalItems * STAGES.length;
+        let doneChecks = 0;
+        let completedProjects = 0;
+        let overdueProjects = 0;
+        let atRiskProjects = 0;
+        let projectsWithPlan = 0;
+
+        rows.forEach(r => {
+            const status = getStatus(r).label;
+            if (status === 'COMPLETED') completedProjects++;
+            if (status === 'OVERDUE') overdueProjects++;
+            if (status === 'AT RISK' || status === 'DUE TODAY') atRiskProjects++;
+            if (makePlan(r).valid) projectsWithPlan++;
+            getItems(r).forEach(it => {
+                STAGES.forEach(st => { if (itemDone(it, st)) doneChecks++; });
+            });
+        });
+
+        const readiness = totalChecks ? Math.round((doneChecks / totalChecks) * 100) : 0;
+        const scheduleHealth = rows.length
+            ? Math.round(((rows.length - overdueProjects - atRiskProjects) / rows.length) * 100)
+            : 0;
+        const confidence = Math.max(0, Math.min(100, Math.round(readiness * 0.65 + scheduleHealth * 0.35)));
+        const pendingChecks = Math.max(0, totalChecks - doneChecks);
+
+        const metricCards = [
+            { label: 'Portfolio Readiness', value: readiness, suffix: '%', note: `${doneChecks.toLocaleString('en-IN')} of ${totalChecks.toLocaleString('en-IN')} checks complete` },
+            { label: 'Launch Confidence', value: confidence, suffix: '%', note: '65% readiness + 35% schedule health' },
+            { label: 'Pending Stage Checks', value: pendingChecks, suffix: '', note: `${totalItems.toLocaleString('en-IN')} linked active Items` },
+            { label: 'Projects With a Valid Plan', value: projectsWithPlan, suffix: '', note: `Out of ${rows.length.toLocaleString('en-IN')} filtered launches` }
+        ];
+
+        $('#npd-v2-metrics').html(metricCards.map(m => `
+            <div class="npd-v2-metric">
+                <div class="npd-v2-metric-label">${m.label}</div>
+                <div class="npd-v2-metric-value npd-num" data-count="${m.value}" data-suffix="${m.suffix}">${m.value.toLocaleString('en-IN')}${m.suffix}</div>
+                <div class="npd-v2-metric-note">${m.note}</div>
+            </div>
+        `).join(''));
+
+        // Stage bottlenecks: count pending item-stage checks using existing checkbox fields.
+        const stageStats = STAGES.map(st => {
+            let done = 0;
+            let pending = 0;
+            rows.forEach(r => getItems(r).forEach(it => {
+                if (itemDone(it, st)) done++;
+                else pending++;
+            }));
+            return { ...st, done, pending, total: done + pending };
+        });
+        const maxPending = Math.max(1, ...stageStats.map(s => s.pending));
+
+        $('#npd-v2-bottlenecks').html(totalItems
+            ? stageStats.map(st => {
+                const pct = st.total ? Math.round((st.done / st.total) * 100) : 0;
+                const width = Math.round((st.pending / maxPending) * 100);
+                return `
+                    <div class="npd-v2-bar-row">
+                        <div class="npd-v2-bar-label">${esc(st.short)}</div>
+                        <div class="npd-v2-track" title="${st.pending} pending of ${st.total}">
+                            <div class="npd-v2-fill" style="width:${width}%;background:${st.grad}"></div>
+                        </div>
+                        <div class="npd-v2-bar-value npd-num">${st.pending}</div>
+                    </div>
+                    <div style="font-size:10px;color:var(--text-muted);margin:-7px 0 1px 0;padding-left:2px">${st.done} complete · ${pct}% ready</div>
+                `;
+            }).join('')
+            : '<div class="npd-empty">No linked active Items in this selection.</div>');
+
+        // Confidence ring. Score is deliberately transparent and reproducible.
+        const ringColor = confidence >= 80 ? '#10b981' : confidence >= 60 ? '#f59e0b' : '#ef4444';
+        $('#npd-v2-confidence').html(`
+            <div style="display:flex;align-items:center;gap:18px;min-height:132px">
+                <div style="width:124px;height:124px;flex:0 0 124px;position:relative">
+                    <svg viewBox="0 0 124 124" width="124" height="124" style="transform:rotate(-90deg)">
+                        <circle cx="62" cy="62" r="51" fill="none" stroke="#edf1f7" stroke-width="11"/>
+                        <circle cx="62" cy="62" r="51" fill="none" stroke="${ringColor}" stroke-width="11"
+                            stroke-linecap="round" stroke-dasharray="${2 * Math.PI * 51}"
+                            stroke-dashoffset="${2 * Math.PI * 51 * (1 - confidence / 100)}"
+                            style="transition:stroke-dashoffset .9s cubic-bezier(.16,1,.3,1)"/>
+                    </svg>
+                    <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column">
+                        <strong class="npd-num" style="font-size:27px;letter-spacing:-.04em">${confidence}%</strong>
+                        <span style="font-size:9px;color:var(--text-muted);font-weight:800;letter-spacing:.06em">INDEX</span>
+                    </div>
+                </div>
+                <div style="min-width:0">
+                    <div style="font-size:14px;font-weight:800;color:var(--text-primary)">${confidence >= 80 ? 'Healthy portfolio' : confidence >= 60 ? 'Needs attention' : 'Intervention required'}</div>
+                    <div style="font-size:11px;color:var(--text-secondary);margin-top:5px">${overdueProjects} overdue · ${atRiskProjects} at risk / due today</div>
+                    <div style="font-size:11px;color:var(--text-secondary);margin-top:4px">${completedProjects} completed launches</div>
+                </div>
+            </div>
+        `);
+
+        // Milestone heatmap: done, overdue pending, currently in planned window, or upcoming.
+        const heatRows = rows.slice().sort((a, b) => {
+            const da = d(a.custom_completion_date), db = d(b.custom_completion_date);
+            return (da ? da.getTime() : Infinity) - (db ? db.getTime() : Infinity);
+        }).slice(0, 12);
+
+        if (!heatRows.length) {
+            $('#npd-v2-heatmap').html('<div class="npd-empty">No projects match the current filters.</div>');
+        } else {
+            const todayDate = today();
+            const cells = heatRows.map(r => {
+                const plan = makePlan(r);
+                const status = getStatus(r);
+                const label = esc(r.sub_brand_name || r.name);
+                const stageCells = STAGES.map(st => {
+                    const done = stageDone(r, st);
+                    const stagePlan = plan.valid ? plan.stages.find(x => x.key === st.key) : null;
+                    let cls = 'npd-v2-cell-pending', text = 'Pending', tip = 'No completed item checkboxes';
+                    if (done) {
+                        cls = 'npd-v2-cell-done'; text = 'Done'; tip = 'All linked active Items complete this stage';
+                    } else if (stagePlan && stagePlan.end < todayDate) {
+                        cls = 'npd-v2-cell-late'; text = 'Late'; tip = `Planned end ${fmt(stagePlan.end)}; stage is not complete`;
+                    } else if (stagePlan && todayDate >= stagePlan.start && todayDate <= stagePlan.end) {
+                        cls = 'npd-v2-cell-active'; text = 'Active'; tip = `Current planned window ${fmt(stagePlan.start)} – ${fmt(stagePlan.end)}`;
+                    } else if (!plan.valid) {
+                        tip = 'Plan incomplete: verify launch date and all four stage durations';
+                    } else if (stagePlan) {
+                        tip = `Upcoming window ${fmt(stagePlan.start)} – ${fmt(stagePlan.end)}`;
+                    }
+                    return `<td class="${cls}" title="${esc(tip)}">${text}</td>`;
+                }).join('');
+                return `<tr><td title="${esc(r.main_brand || '')}">${label}</td>${stageCells}<td><span class="npd-v2-risk ${status.label === 'OVERDUE' ? 'bad' : (status.label === 'AT RISK' || status.label === 'DUE TODAY') ? 'warn' : status.label === 'COMPLETED' ? 'good' : 'neutral'}">${esc(status.label)}</span></td></tr>`;
+            }).join('');
+
+            $('#npd-v2-heatmap').html(`
+                <table class="npd-v2-heat">
+                    <thead><tr><th>Project</th>${STAGES.map(st => `<th>${esc(st.short)}</th>`).join('')}<th>Overall</th></tr></thead>
+                    <tbody>${cells}</tbody>
+                </table>
+            `);
+        }
+
+        // Upcoming Launch Radar uses the existing target launch date and current progress.
+        const upcoming = rows.filter(r => d(r.custom_completion_date))
+            .slice()
+            .sort((a, b) => d(a.custom_completion_date) - d(b.custom_completion_date))
+            .slice(0, 6);
+
+        if (!upcoming.length) {
+            $('#npd-v2-launch-radar').html('<div class="npd-empty" style="grid-column:1/-1">No launch dates available for the selected records.</div>');
+        } else {
+            const todayMs = today().getTime();
+            $('#npd-v2-launch-radar').html(upcoming.map(r => {
+                const deadline = d(r.custom_completion_date);
+                const days = Math.round((deadline.getTime() - todayMs) / 86400000);
+                const status = getStatus(r);
+                const pct = getProgress(r);
+                const countdown = days < 0 ? `${Math.abs(days)} days past` : days === 0 ? 'Due today' : `${days} days left`;
+                const tone = status.label === 'OVERDUE' ? 'bad' : (status.label === 'AT RISK' || status.label === 'DUE TODAY') ? 'warn' : status.label === 'COMPLETED' ? 'good' : 'neutral';
+                return `
+                    <div class="npd-v2-project">
+                        <div class="npd-v2-project-top">
+                            <div style="min-width:0">
+                                <div class="npd-v2-project-name">${esc(r.sub_brand_name || r.name)}</div>
+                                <div class="npd-v2-project-brand">${esc(r.main_brand || 'Unassigned')}</div>
+                            </div>
+                            <span class="npd-v2-risk ${tone}">${esc(status.label)}</span>
+                        </div>
+                        <div class="npd-v2-project-progress"><span style="width:${pct}%"></span></div>
+                        <div class="npd-v2-project-foot">
+                            <span>${pct}% item-stage readiness</span>
+                            <span>${esc(countdown)} · ${fmt(deadline)}</span>
+                        </div>
+                    </div>
+                `;
+            }).join(''));
+        }
+
+        animateNumbers();
     }
 
     function renderBrandLeaderboard(selectedBrand) {
